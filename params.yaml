@@ -1,0 +1,91 @@
+make_dataset:
+  S3_BUCKET: greentaxi-s3-bucket
+  S3_REGION: us-east-1
+  S3_KEY: 2015_Green_Taxi_Trip_Data.csv
+  # Columns that arrive as text in the raw file and must become numbers (bad values become NaN)
+  # Ehail_fee is 100% empty in the notebook, so it is dropped
+  DROP_COLUMNS: [Ehail_fee]
+  TEXT_TO_NUMBER_COLUMNS: [vendorid, Pickup_longitude]
+  VALID_VENDOR_IDS: [1, 2]
+  MIN_FARE: 2.5
+  MAX_FARE: 200
+  MIN_DISTANCE: 0.1
+  MAX_DISTANCE: 50
+  MIN_PASSENGERS: 1
+  MAX_PASSENGERS: 6
+  MIN_RATE_CODE: 1
+  MAX_RATE_CODE: 6
+  MIN_LATITUDE: 40.4
+  MAX_LATITUDE: 41.0
+  MIN_LONGITUDE: -74.3
+  MAX_LONGITUDE: -73.6
+
+validate_data:
+  REQUIRED_COLUMNS: [vendorid, pickup_datetime, rate_code, Pickup_longitude, Pickup_latitude, Dropoff_longitude, Dropoff_latitude, Passenger_count, Trip_distance, Trip_type, Fare_amount]
+  MIN_ROWS: 1000
+  MIN_FARE: 2.5
+  MAX_FARE: 200
+  MIN_DISTANCE: 0.1
+  MAX_DISTANCE: 50
+  MIN_PASSENGERS: 1
+  MAX_PASSENGERS: 6
+  MIN_LATITUDE: 40.4
+  MAX_LATITUDE: 41.0
+  MIN_LONGITUDE: -74.3
+  MAX_LONGITUDE: -73.6
+  MAX_NULL_SHARE: 0.05
+
+build_features:
+  TARGET: Fare_amount
+  DATETIME_COLUMN: pickup_datetime
+  DATETIME_FORMAT: "%m/%d/%Y %I:%M:%S %p"
+  # The columns the model uses as inputs (the target can never slip in by mistake)
+  FEATURES: [vendorid, rate_code, Pickup_longitude, Pickup_latitude, Dropoff_longitude, Dropoff_latitude, Passenger_count, Trip_distance, Trip_type, pickup_hour, pickup_weekday]
+  # Random sample taken after cleaning (same as the notebook, keeps training fast)
+  SAMPLE_SIZE: 50000
+  SAMPLE_RANDOM_STATE: 42
+  TEST_SIZE: 0.2
+  RANDOM_STATE: 42
+
+check_drift:
+  # Warning only: the pipeline keeps running, the report says if drift was found
+  MAX_FARE_MEAN_CHANGE: 0.20
+  MAX_DISTANCE_MEAN_CHANGE: 0.20
+
+train_model:
+  TARGET: Fare_amount
+  RANDOM_STATE: 42
+  CV_FOLDS: 5
+  RF_N_ESTIMATORS: 100
+  XGB_N_ESTIMATORS: 100
+  NUMERICAL_COLUMNS: [Pickup_longitude, Pickup_latitude, Dropoff_longitude, Dropoff_latitude, Passenger_count, Trip_distance, pickup_hour, pickup_weekday]
+  CATEGORICAL_COLUMNS: [vendorid, rate_code, Trip_type]
+
+tune_model:
+  TARGET: Fare_amount
+  CV_FOLDS: 3
+  SCORING: neg_root_mean_squared_error
+  # Only the winner of train_model is tuned (GridSearchCV), using its own grid
+  PARAM_GRIDS:
+    Ridge Regression:
+      Model__alpha: [0.1, 1, 10, 100]
+    Random Forest:
+      Model__n_estimators: [100, 200]
+      Model__max_depth: [10, 15]
+      Model__min_samples_leaf: [1, 2]
+    XGBoost:
+      Model__n_estimators: [100, 200]
+      Model__max_depth: [3, 5, 7]
+      Model__learning_rate: [0.05, 0.1]
+
+evaluate_model:
+  TARGET: Fare_amount
+  REGISTERED_MODEL_NAME: greentaxi_model
+
+quality_gate:
+  MAX_TEST_RMSE: 3.0
+  MIN_TEST_R2: 0.85
+
+mlflow:
+  TRACKING_URI: https://dagshub.com/Shahzaibabdulkhaliq0/Green-Taxi-Fare-Prediction_Regression.mlflow
+  EXPERIMENT_NAME: Green-Taxi-Fare-Prediction

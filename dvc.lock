@@ -1,0 +1,318 @@
+schema: '2.0'
+stages:
+  make_dataset:
+    cmd: python -m src.data.make_dataset
+    deps:
+    - path: src/data/make_dataset.py
+      hash: md5
+      md5: 85065b657692bf985a518db95f685806
+      size: 3099
+    params:
+      params.yaml:
+        make_dataset:
+          S3_BUCKET: greentaxi-s3-bucket
+          S3_REGION: us-east-1
+          S3_KEY: 2015_Green_Taxi_Trip_Data.csv
+          DROP_COLUMNS:
+          - Ehail_fee
+          TEXT_TO_NUMBER_COLUMNS:
+          - vendorid
+          - Pickup_longitude
+          VALID_VENDOR_IDS:
+          - 1
+          - 2
+          MIN_FARE: 2.5
+          MAX_FARE: 200
+          MIN_DISTANCE: 0.1
+          MAX_DISTANCE: 50
+          MIN_PASSENGERS: 1
+          MAX_PASSENGERS: 6
+          MIN_RATE_CODE: 1
+          MAX_RATE_CODE: 6
+          MIN_LATITUDE: 40.4
+          MAX_LATITUDE: 41.0
+          MIN_LONGITUDE: -74.3
+          MAX_LONGITUDE: -73.6
+    outs:
+    - path: data/interim/cleaned_data.csv
+      hash: md5
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
+    - path: data/raw/2015_Green_Taxi_Trip_Data.csv
+      hash: md5
+      md5: 6db3bf7cd76d720c1897563138bb9923
+      size: 124928071
+  validate_data:
+    cmd: python -m src.data.validate_data
+    deps:
+    - path: data/interim/cleaned_data.csv
+      hash: md5
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
+    - path: src/data/validate_data.py
+      hash: md5
+      md5: b3d4530b24c567eb0a58548fd747f21e
+      size: 2024
+    params:
+      params.yaml:
+        validate_data:
+          REQUIRED_COLUMNS:
+          - vendorid
+          - pickup_datetime
+          - rate_code
+          - Pickup_longitude
+          - Pickup_latitude
+          - Dropoff_longitude
+          - Dropoff_latitude
+          - Passenger_count
+          - Trip_distance
+          - Trip_type
+          - Fare_amount
+          MIN_ROWS: 1000
+          MIN_FARE: 2.5
+          MAX_FARE: 200
+          MIN_DISTANCE: 0.1
+          MAX_DISTANCE: 50
+          MIN_PASSENGERS: 1
+          MAX_PASSENGERS: 6
+          MIN_LATITUDE: 40.4
+          MAX_LATITUDE: 41.0
+          MIN_LONGITUDE: -74.3
+          MAX_LONGITUDE: -73.6
+          MAX_NULL_SHARE: 0.05
+    outs:
+    - path: reports/data_validation.json
+      hash: md5
+      md5: dca66d6dfb39f195bc4b2863d7c8aff0
+      size: 290
+  build_features:
+    cmd: python -m src.features.build_features
+    deps:
+    - path: data/interim/cleaned_data.csv
+      hash: md5
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
+    - path: reports/data_validation.json
+      hash: md5
+      md5: dca66d6dfb39f195bc4b2863d7c8aff0
+      size: 290
+    - path: src/features/build_features.py
+      hash: md5
+      md5: 3dbc584235b2752d5bb9ac26817c2e93
+      size: 2386
+    params:
+      params.yaml:
+        build_features:
+          TARGET: Fare_amount
+          DATETIME_COLUMN: pickup_datetime
+          DATETIME_FORMAT: '%m/%d/%Y %I:%M:%S %p'
+          FEATURES:
+          - vendorid
+          - rate_code
+          - Pickup_longitude
+          - Pickup_latitude
+          - Dropoff_longitude
+          - Dropoff_latitude
+          - Passenger_count
+          - Trip_distance
+          - Trip_type
+          - pickup_hour
+          - pickup_weekday
+          SAMPLE_SIZE: 50000
+          SAMPLE_RANDOM_STATE: 42
+          TEST_SIZE: 0.2
+          RANDOM_STATE: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 783509fe81f3a1d56a0dfc5f194390b5
+      size: 1048517
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 51ffe47e835ce5bff277c5d6669158fe
+      size: 4192132
+    - path: models/feature_config.json
+      hash: md5
+      md5: e27510c77ec3637e280da0a2d1568298
+      size: 363
+    - path: reports/baseline_stats.json
+      hash: md5
+      md5: 3f73f802b7f42611fa3b9e1338d6af61
+      size: 68
+  train_model:
+    cmd: python -m src.model.train_model
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 51ffe47e835ce5bff277c5d6669158fe
+      size: 4192132
+    - path: src/model/train_model.py
+      hash: md5
+      md5: 51af9330106a49158298265ccaff503c
+      size: 4927
+    params:
+      params.yaml:
+        mlflow.EXPERIMENT_NAME: Green-Taxi-Fare-Prediction
+        mlflow.TRACKING_URI: 
+          https://dagshub.com/Shahzaibabdulkhaliq0/Green-Taxi-Fare-Prediction_Regression.mlflow
+        train_model:
+          TARGET: Fare_amount
+          RANDOM_STATE: 42
+          CV_FOLDS: 5
+          RF_N_ESTIMATORS: 100
+          XGB_N_ESTIMATORS: 100
+          NUMERICAL_COLUMNS:
+          - Pickup_longitude
+          - Pickup_latitude
+          - Dropoff_longitude
+          - Dropoff_latitude
+          - Passenger_count
+          - Trip_distance
+          - pickup_hour
+          - pickup_weekday
+          CATEGORICAL_COLUMNS:
+          - vendorid
+          - rate_code
+          - Trip_type
+    outs:
+    - path: models/best_model_name.txt
+      hash: md5
+      md5: 3a9d79e0ebc92f982454266a27d1e9a4
+      size: 13
+    - path: models/untrained_pipeline.joblib
+      hash: md5
+      md5: db7e9ff667722e20461b5a7d9781b5cf
+      size: 1845
+    - path: reports/model_comparison.csv
+      hash: md5
+      md5: d549b6e363a3c4d7492cf085d574c27f
+      size: 188
+  tune_model:
+    cmd: python -m src.model.tune_model
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 51ffe47e835ce5bff277c5d6669158fe
+      size: 4192132
+    - path: models/best_model_name.txt
+      hash: md5
+      md5: 3a9d79e0ebc92f982454266a27d1e9a4
+      size: 13
+    - path: models/untrained_pipeline.joblib
+      hash: md5
+      md5: db7e9ff667722e20461b5a7d9781b5cf
+      size: 1845
+    - path: src/model/tune_model.py
+      hash: md5
+      md5: 319098138f28a23fed52158cb5441bd1
+      size: 3661
+    params:
+      params.yaml:
+        mlflow.EXPERIMENT_NAME: Green-Taxi-Fare-Prediction
+        mlflow.TRACKING_URI: 
+          https://dagshub.com/Shahzaibabdulkhaliq0/Green-Taxi-Fare-Prediction_Regression.mlflow
+        tune_model:
+          TARGET: Fare_amount
+          CV_FOLDS: 3
+          SCORING: neg_root_mean_squared_error
+          PARAM_GRIDS:
+            Ridge Regression:
+              Model__alpha:
+              - 0.1
+              - 1
+              - 10
+              - 100
+            Random Forest:
+              Model__n_estimators:
+              - 100
+              - 200
+              Model__max_depth:
+              - 10
+              - 15
+              Model__min_samples_leaf:
+              - 1
+              - 2
+            XGBoost:
+              Model__n_estimators:
+              - 100
+              - 200
+              Model__max_depth:
+              - 3
+              - 5
+              - 7
+              Model__learning_rate:
+              - 0.05
+              - 0.1
+    outs:
+    - path: models/best_model.joblib
+      hash: md5
+      md5: 8d19143b4ee3d2b44a6c6e3fe46f7500
+      size: 129249523
+    - path: reports/best_params.json
+      hash: md5
+      md5: 03af1bf2634cd48256649e33147a9fe5
+      size: 213
+    - path: reports/run_info.json
+      hash: md5
+      md5: 5c93b3ac5f329d62c50e88de9328008c
+      size: 146
+  evaluate_model:
+    cmd: python -m src.model.evaluate_model
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 783509fe81f3a1d56a0dfc5f194390b5
+      size: 1048517
+    - path: models/best_model.joblib
+      hash: md5
+      md5: 8d19143b4ee3d2b44a6c6e3fe46f7500
+      size: 129249523
+    - path: reports/run_info.json
+      hash: md5
+      md5: 5c93b3ac5f329d62c50e88de9328008c
+      size: 146
+    - path: src/model/evaluate_model.py
+      hash: md5
+      md5: e1a1123dfcdc6a205958f26eb447bbed
+      size: 3795
+    params:
+      params.yaml:
+        evaluate_model.REGISTERED_MODEL_NAME: greentaxi_model
+        evaluate_model.TARGET: Fare_amount
+        mlflow.EXPERIMENT_NAME: Green-Taxi-Fare-Prediction
+        mlflow.TRACKING_URI: 
+          https://dagshub.com/Shahzaibabdulkhaliq0/Green-Taxi-Fare-Prediction_Regression.mlflow
+    outs:
+    - path: reports/figures/actual_vs_predicted.png
+      hash: md5
+      md5: 152419304312ca0bf8e4554fd2496116
+      size: 53590
+    - path: reports/metrics.json
+      hash: md5
+      md5: 4c4a3365395fed72c5a101c593568d75
+      size: 111
+  check_drift:
+    cmd: python -m src.data.check_drift
+    deps:
+    - path: data/interim/cleaned_data.csv
+      hash: md5
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
+    - path: reports/baseline_stats.json
+      hash: md5
+      md5: 3f73f802b7f42611fa3b9e1338d6af61
+      size: 68
+    - path: src/data/check_drift.py
+      hash: md5
+      md5: dfbe58b237ea3fc9de07865f79657375
+      size: 1741
+    params:
+      params.yaml:
+        check_drift:
+          MAX_FARE_MEAN_CHANGE: 0.2
+          MAX_DISTANCE_MEAN_CHANGE: 0.2
+    outs:
+    - path: reports/drift_report.json
+      hash: md5
+      md5: b43f1272804e77742266b15dfc11ef67
+      size: 301

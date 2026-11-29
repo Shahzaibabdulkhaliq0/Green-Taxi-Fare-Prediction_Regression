@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Green Taxi Fare Predictor</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --ink:#1c2333; --muted:#5b6578; --line:#dde2ee; --accent:#2f5bea; --yes:#c0392b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); }
+    form { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px 18px; }
+    label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted); }
+    select, input { font: inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:#fff; }
+    select:focus, input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .actions { grid-column: 1 / -1; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    button { font: inherit; font-weight:600; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 22px; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    #result { font-size:1.05rem; }
+    #result strong { color:var(--accent); }
+    #error { color:var(--yes); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Green Taxi Fare Predictor</h1>
+  <p class="sub">Fill in the trip details and press Predict. The model estimates the fare in dollars (NYC, 2015 prices).</p>
+
+  <form id="form">
+    <label>Pickup time (MM/DD/YYYY HH:MM:SS AM/PM)
+      <input name="pickup_datetime" type="text" value="06/15/2015 08:30:00 AM" required></label>
+    <label>Vendor
+      <select name="vendorid" data-type="int"><option value="2">2</option><option value="1">1</option></select></label>
+    <label>Rate code
+      <select name="rate_code" data-type="int"><option value="1">1 - Standard</option><option value="2">2 - JFK</option><option value="3">3 - Newark</option><option value="4">4 - Nassau/Westchester</option><option value="5">5 - Negotiated</option><option value="6">6 - Group ride</option></select></label>
+    <label>Pickup longitude
+      <input name="Pickup_longitude" data-type="float" type="number" min="-74.3" max="-73.6" step="0.000001" value="-73.9500" required></label>
+    <label>Pickup latitude
+      <input name="Pickup_latitude" data-type="float" type="number" min="40.4" max="41.0" step="0.000001" value="40.7500" required></label>
+    <label>Dropoff longitude
+      <input name="Dropoff_longitude" data-type="float" type="number" min="-74.3" max="-73.6" step="0.000001" value="-73.9800" required></label>
+    <label>Dropoff latitude
+      <input name="Dropoff_latitude" data-type="float" type="number" min="40.4" max="41.0" step="0.000001" value="40.7600" required></label>
+    <label>Passengers
+      <input name="Passenger_count" data-type="int" type="number" min="1" max="6" value="1" required></label>
+    <label>Trip distance (miles)
+      <input name="Trip_distance" data-type="float" type="number" min="0.1" max="50" step="0.01" value="2.5" required></label>
+    <label>Trip type
+      <select name="Trip_type" data-type="int"><option value="1">1 - Street-hail</option><option value="2">2 - Dispatch</option></select></label>
+
+    <div class="actions">
+      <button type="submit" id="btn">Predict</button>
+      <span id="result" aria-live="polite"></span>
+      <span id="error" aria-live="polite"></span>
+    </div>
+  </form>
+</main>
+
+
+<script>
+  const form = document.getElementById("form");
+  const btn = document.getElementById("btn");
+  const result = document.getElementById("result");
+  const error = document.getElementById("error");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    result.textContent = "";
+    error.textContent = "";
+    btn.disabled = true;
+
+    // Build the JSON body: numbers must be sent as numbers
+    const body = {};
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      body[el.name] = el.dataset.type === "int" ? parseInt(el.value, 10)
+                    : el.dataset.type === "float" ? parseFloat(el.value)
+                    : el.value;
+    }
+
+    try {
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        throw new Error("The API returned an error (" + response.status + "). Check the values.");
+      }
+      const data = await response.json();
+      result.innerHTML = "Estimated fare: <strong>$" + data.predicted_fare.toFixed(2) + "</strong>";
+    } catch (err) {
+      error.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
