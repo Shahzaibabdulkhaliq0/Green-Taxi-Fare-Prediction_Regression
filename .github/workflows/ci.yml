@@ -16,7 +16,7 @@ on:
 env:
   AWS_REGION: eu-north-1
   ECR_REPOSITORY: greentaxi-ecr-api
-  EKS_CLUSTER: greentaxi-api-cluster
+  EKS_CLUSTER: mlops-cluster
   EKS_DEPLOYMENT: greentaxi-api
 
 jobs:
@@ -134,34 +134,34 @@ jobs:
   # Job 3: deploy the new image to EKS.
   # AUTOMATIC: runs on every push to main, after the image is pushed to ECR.
   # Manual "Run workflow" with the deploy tick also still works.
-  # deploy:
-  #   needs: build-and-push
-  #   if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy == true)
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v4
+  deploy:
+    needs: build-and-push
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy == true)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-  #     - name: Configure AWS credentials
-  #       uses: aws-actions/configure-aws-credentials@v4
-  #       with:
-  #         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  #         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  #         aws-region: ${{ env.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
 
-  #     - name: Login to Amazon ECR
-  #       id: ecr
-  #       uses: aws-actions/amazon-ecr-login@v2
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
-  #     - name: Update kubeconfig for EKS
-  #       run: aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER"
+      - name: Update kubeconfig for EKS
+        run: aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER"
 
-  #     # Put this run's image (commit SHA tag) into deployment.yaml, apply it,
-  #     # then wait until the new pods are ready. The job fails if the rollout fails.
-  #     - name: Deploy to EKS
-  #       env:
-  #         REGISTRY: ${{ steps.ecr.outputs.registry }}
-  #       run: |
-  #         IMAGE="$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA"
-  #         sed "s|IMAGE_PLACEHOLDER|$IMAGE|" deployment.yaml | kubectl apply -f -
-  #         kubectl rollout status deployment/"$EKS_DEPLOYMENT" --timeout=180s
+      # Put this run's image (commit SHA tag) into deployment.yaml, apply it,
+      # then wait until the new pods are ready. The job fails if the rollout fails.
+      - name: Deploy to EKS
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA"
+          sed "s|IMAGE_PLACEHOLDER|$IMAGE|" deployment.yaml | kubectl apply -f -
+          kubectl rollout status deployment/"$EKS_DEPLOYMENT" --timeout=180s
