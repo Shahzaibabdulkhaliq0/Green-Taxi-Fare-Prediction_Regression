@@ -5,8 +5,8 @@ stages:
     deps:
     - path: src/data/make_dataset.py
       hash: md5
-      md5: b696e5d91b60e3b40978f19eef6f1178
-      size: 3024
+      md5: 85065b657692bf985a518db95f685806
+      size: 3099
     params:
       params.yaml:
         make_dataset:
@@ -36,8 +36,8 @@ stages:
     outs:
     - path: data/interim/cleaned_data.csv
       hash: md5
-      md5: 7ded54784fe19757666d251f695abcef
-      size: 130599335
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
     - path: data/raw/2015_Green_Taxi_Trip_Data.csv
       hash: md5
       md5: 6db3bf7cd76d720c1897563138bb9923
@@ -47,12 +47,12 @@ stages:
     deps:
     - path: data/interim/cleaned_data.csv
       hash: md5
-      md5: 7ded54784fe19757666d251f695abcef
-      size: 130599335
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
     - path: src/data/validate_data.py
       hash: md5
-      md5: ea3dfa02d30b66b0322836a34c4b945b
-      size: 1977
+      md5: b3d4530b24c567eb0a58548fd747f21e
+      size: 2024
     params:
       params.yaml:
         validate_data:
@@ -83,23 +83,23 @@ stages:
     outs:
     - path: reports/data_validation.json
       hash: md5
-      md5: 61559dbf09c0b56aa28fd530cbf3ac62
-      size: 279
+      md5: dca66d6dfb39f195bc4b2863d7c8aff0
+      size: 290
   build_features:
     cmd: python -m src.features.build_features
     deps:
     - path: data/interim/cleaned_data.csv
       hash: md5
-      md5: 7ded54784fe19757666d251f695abcef
-      size: 130599335
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
     - path: reports/data_validation.json
       hash: md5
-      md5: 61559dbf09c0b56aa28fd530cbf3ac62
-      size: 279
+      md5: dca66d6dfb39f195bc4b2863d7c8aff0
+      size: 290
     - path: src/features/build_features.py
       hash: md5
-      md5: 6e7baf1b3dc49723ac7b9a2a97b6f79a
-      size: 2325
+      md5: 3dbc584235b2752d5bb9ac26817c2e93
+      size: 2386
     params:
       params.yaml:
         build_features:
@@ -125,31 +125,31 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: 654eccb9f0b4fbd1409303b65229bba5
-      size: 1038516
+      md5: 783509fe81f3a1d56a0dfc5f194390b5
+      size: 1048517
     - path: data/processed/train.csv
       hash: md5
-      md5: fbe3c68f3f3a46f181c822378cbe9679
-      size: 4152131
+      md5: 51ffe47e835ce5bff277c5d6669158fe
+      size: 4192132
     - path: models/feature_config.json
       hash: md5
-      md5: 8a365a4bbb62910b647ee0b9c117d6fe
-      size: 348
+      md5: e27510c77ec3637e280da0a2d1568298
+      size: 363
     - path: reports/baseline_stats.json
       hash: md5
-      md5: 886f0b70ecc30d1965295ffef8234a1d
-      size: 65
+      md5: 3f73f802b7f42611fa3b9e1338d6af61
+      size: 68
   train_model:
     cmd: python -m src.model.train_model
     deps:
     - path: data/processed/train.csv
       hash: md5
-      md5: fbe3c68f3f3a46f181c822378cbe9679
-      size: 4152131
+      md5: 51ffe47e835ce5bff277c5d6669158fe
+      size: 4192132
     - path: src/model/train_model.py
       hash: md5
-      md5: f193691fe4aa18e6c18d561be63d60be
-      size: 4804
+      md5: 51af9330106a49158298265ccaff503c
+      size: 4927
     params:
       params.yaml:
         mlflow.EXPERIMENT_NAME: Green-Taxi-Fare-Prediction
@@ -185,15 +185,15 @@ stages:
       size: 1845
     - path: reports/model_comparison.csv
       hash: md5
-      md5: 34d7e079b3600b726681eadac3bb6805
-      size: 184
+      md5: d549b6e363a3c4d7492cf085d574c27f
+      size: 188
   tune_model:
     cmd: python -m src.model.tune_model
     deps:
     - path: data/processed/train.csv
       hash: md5
-      md5: fbe3c68f3f3a46f181c822378cbe9679
-      size: 4152131
+      md5: 51ffe47e835ce5bff277c5d6669158fe
+      size: 4192132
     - path: models/best_model_name.txt
       hash: md5
       md5: 3a9d79e0ebc92f982454266a27d1e9a4
@@ -204,8 +204,8 @@ stages:
       size: 1845
     - path: src/model/tune_model.py
       hash: md5
-      md5: 28c1366b7551a845c463b0a6ea51a577
-      size: 3563
+      md5: 319098138f28a23fed52158cb5441bd1
+      size: 3661
     params:
       params.yaml:
         mlflow.EXPERIMENT_NAME: Green-Taxi-Fare-Prediction
@@ -246,35 +246,35 @@ stages:
     outs:
     - path: models/best_model.joblib
       hash: md5
-      md5: 6157244b233b1fc188b82cbb5cd9fbb9
-      size: 129249555
+      md5: 8d19143b4ee3d2b44a6c6e3fe46f7500
+      size: 129249523
     - path: reports/best_params.json
       hash: md5
-      md5: 33afe148d1ead9e92bc7c4849dbb7de7
-      size: 205
+      md5: 03af1bf2634cd48256649e33147a9fe5
+      size: 213
     - path: reports/run_info.json
       hash: md5
-      md5: ffca7945d867fc4a6e21c53274e5d088
-      size: 142
+      md5: d5a29ebb43396e02314c6a66ab81299b
+      size: 146
   evaluate_model:
     cmd: python -m src.model.evaluate_model
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: 654eccb9f0b4fbd1409303b65229bba5
-      size: 1038516
+      md5: 783509fe81f3a1d56a0dfc5f194390b5
+      size: 1048517
     - path: models/best_model.joblib
       hash: md5
-      md5: 6157244b233b1fc188b82cbb5cd9fbb9
-      size: 129249555
+      md5: 8d19143b4ee3d2b44a6c6e3fe46f7500
+      size: 129249523
     - path: reports/run_info.json
       hash: md5
-      md5: ffca7945d867fc4a6e21c53274e5d088
-      size: 142
+      md5: d5a29ebb43396e02314c6a66ab81299b
+      size: 146
     - path: src/model/evaluate_model.py
       hash: md5
-      md5: 20bdd35ace1d651b6b40ccdc624ab24c
-      size: 3692
+      md5: e1a1123dfcdc6a205958f26eb447bbed
+      size: 3795
     params:
       params.yaml:
         evaluate_model.REGISTERED_MODEL_NAME: greentaxi_model
@@ -285,27 +285,27 @@ stages:
     outs:
     - path: reports/figures/actual_vs_predicted.png
       hash: md5
-      md5: dd543bdbeb118ee642fceef5b12a50f9
-      size: 58491
+      md5: 152419304312ca0bf8e4554fd2496116
+      size: 53590
     - path: reports/metrics.json
       hash: md5
-      md5: 33b4f125eb663ef2c8d4839d57634104
-      size: 107
+      md5: 4c4a3365395fed72c5a101c593568d75
+      size: 111
   check_drift:
     cmd: python -m src.data.check_drift
     deps:
     - path: data/interim/cleaned_data.csv
       hash: md5
-      md5: 7ded54784fe19757666d251f695abcef
-      size: 130599335
+      md5: 8e3931a1c7486d929c36f37da155ef4f
+      size: 131340817
     - path: reports/baseline_stats.json
       hash: md5
-      md5: 886f0b70ecc30d1965295ffef8234a1d
-      size: 65
+      md5: 3f73f802b7f42611fa3b9e1338d6af61
+      size: 68
     - path: src/data/check_drift.py
       hash: md5
-      md5: c5f71561508f98d3bf52b0cab840c345
-      size: 1691
+      md5: dfbe58b237ea3fc9de07865f79657375
+      size: 1741
     params:
       params.yaml:
         check_drift:
@@ -314,5 +314,5 @@ stages:
     outs:
     - path: reports/drift_report.json
       hash: md5
-      md5: 672d39093bb07242618976ca955f34f3
-      size: 293
+      md5: b43f1272804e77742266b15dfc11ef67
+      size: 301
